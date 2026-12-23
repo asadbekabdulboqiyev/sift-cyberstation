@@ -1,0 +1,26 @@
+# Kernel boot parameters used by the Sift CyberStation USB audit initramfs.
+# Put these on the `linux` line in /boot/grub/grub.cfg (install-grub.sh does it).
+#
+#   root=LABEL=LIVE          live media partition (read-only ext4)
+#   rootfstype=ext4 rootwait
+#   ro
+#   noresume                 never resume from a hibernation image (host disk!)
+#   quiet
+#
+# Sift CyberStation parameters (read by 02-persistence + 04-ram initramfs scripts):
+#   tc_luks=1|0              unlock LUKS persistence (default 1)
+#   tc_luks_label=PERSISTENCE
+#   tc_luks_uuid=<uuid>      alternative to label
+#   tc_luks_tries=3
+#   tc_luks_optional=0|1     boot without persistence if unlock fails
+#   tc_overlay=1|0           overlay root on top of the squashfs
+#   tc_ram=0|1               copy the read-only lower into RAM (needs RAM)
+#   tc_ram_size=2G
+#   tc_tmpfs_size=2G         overlay upper / /tmp size in RAM-only mode
+#
+# Swap is disabled at system level: swap.target is masked by 03-systemd/install.sh.
+#
+# Firmware notes:
+#   UEFI:      GRUB entry from the FAT32 ESP (/EFI/BOOT/BOOTX64.EFI fallback).
+#   Legacy:    GRUB from the MBR/post-MBR gap.
+#   Apple/Mac: hold Option at power-on, choose "EFI Boot". Same cmdline, no extras.
