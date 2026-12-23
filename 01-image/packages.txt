@@ -1,0 +1,77 @@
+# Minimal live image package set (debootstrap --variant=minbase adds the base)
+# boot / initramfs
+initramfs-tools
+cryptsetup
+cryptsetup-initramfs
+kmod
+udev
+# system
+systemd
+systemd-sysv
+systemd-resolved
+dbus
+bash
+sudo
+# storage / fs
+e2fsprogs
+dosfstools
+util-linux
+# network
+iproute2
+iputils-ping
+# audit toolchain
+nmap
+masscan
+whatweb
+gobuster
+ffuf
+dnsutils
+whois
+netdiscover
+arp-scan
+hping3
+smbclient
+ldap-utils
+snmp
+tcpdump
+sqlmap
+aircrack-ng
+macchanger
+# passwords / wordlists
+hashcat
+john
+dirb
+# analysis / forensics
+yara
+binwalk
+sleuthkit
+testdisk
+foremost
+chkrootkit
+rkhunter
+lynis
+aide
+python3
+python3-scapy
+# defensive / system
+usbguard
+nftables
+socat
+netcat-openbsd
+# helpers
+rsync
+tar
+xz-utils
+zstd
+ca-certificates
+less
+nano
+openssh-client
+file
+procps
+git
+curl
+jq
+tree
+tmux
+htop
