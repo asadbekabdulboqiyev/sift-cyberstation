@@ -1,0 +1,26 @@
+#!/bin/sh
+# initramfs-tools hook: include cryptsetup + dm-crypt for the LUKS persistence.
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in
+prereqs) prereqs; exit 0 ;;
+esac
+
+. /usr/share/initramfs-tools/hook-functions
+
+manual_add_modules dm_crypt
+manual_add_modules dm_mod
+manual_add_modules ext4
+manual_add_modules overlay
+manual_add_modules loop
+manual_add_modules squashfs
+
+for x in /usr/sbin/cryptsetup /sbin/cryptsetup; do
+	[ -e "$x" ] && { copy_exec "$x" /sbin; break; }
+done
+for x in /usr/sbin/dmsetup /sbin/dmsetup; do
+	[ -e "$x" ] && { copy_exec "$x" /sbin; break; }
+done
+for x in /usr/sbin/losetup /sbin/losetup; do
+	[ -e "$x" ] && { copy_exec "$x" /sbin; break; }
+done

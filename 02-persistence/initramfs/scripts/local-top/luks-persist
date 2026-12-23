@@ -1,0 +1,67 @@
+#!/bin/sh
+# local-top: unlock the LUKS persistence partition and mount it at
+# /run/initramfs/persistence (preserved across switch_root by run-init).
+# Kernel params: tc_luks=1|0 tc_luks_label=... tc_luks_uuid=...
+#                tc_luks_tries=N tc_luks_optional=0|1
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in
+prereqs) prereqs; exit 0 ;;
+esac
+
+. /scripts/functions
+
+[ "${tc_luks:-1}" = "1" ] || exit 0
+
+LABEL=${tc_luks_label:-PERSISTENCE}
+MAPPER=persistence
+MNT=/run/initramfs/persistence
+TRIES=${tc_luks_tries:-3}
+
+prompt_pass() {
+	printf '%s' "$1" > /dev/console
+	stty -echo 2>/dev/null || true
+	read -r pass < /dev/console
+	stty echo 2>/dev/null || true
+	printf '\n' > /dev/console
+	printf '%s' "$pass"
+}
+
+mkdir -p "$MNT"
+DEV="/dev/disk/by-label/$LABEL"
+if [ -n "${tc_luks_uuid:-}" ] && [ -e "/dev/disk/by-uuid/$tc_luks_uuid" ]; then
+	DEV="/dev/disk/by-uuid/$tc_luks_uuid"
+fi
+
+i=0
+while [ ! -e "$DEV" ] && [ "$i" -lt 10 ]; do
+	sleep 1
+	i=$((i + 1))
+done
+if [ ! -e "$DEV" ]; then
+	log_warning_msg "Persistence partition ($LABEL) not found"
+	[ "${tc_luks_optional:-0}" = "1" ] && exit 0
+	panic "Persistence partition $LABEL not found"
+fi
+
+i=1
+while [ "$i" -le "$TRIES" ]; do
+	pass=$(prompt_pass "Enter LUKS passphrase for persistence: ")
+	if printf '%s' "$pass" | cryptsetup luksOpen --key-file=- "$DEV" "$MAPPER"; then
+		pass=
+		break
+	fi
+	pass=
+	log_warning_msg "Wrong passphrase ($i/$TRIES)"
+	i=$((i + 1))
+done
+
+if [ ! -e "/dev/mapper/$MAPPER" ]; then
+	[ "${tc_luks_optional:-0}" = "1" ] && { log_warning_msg "Continuing without persistence"; exit 0; }
+	panic "Cannot unlock persistence"
+fi
+
+mount -t ext4 -o rw,noatime "/dev/mapper/$MAPPER" "$MNT" || {
+	[ "${tc_luks_optional:-0}" = "1" ] && exit 0
+	panic "Cannot mount persistence"
+}
