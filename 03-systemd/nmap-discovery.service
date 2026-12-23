@@ -1,0 +1,13 @@
+[Unit]
+Description=nmap authorized discovery
+Requires=net-wait.service
+After=net-wait.service
+ConditionPathExists=/etc/audit/scope.conf
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/audit/audit-env.conf
+ExecStartPre=/usr/local/lib/scope-check /etc/audit/scope.conf
+ExecStartPre=/bin/mountpoint -q /var/log/audit
+ExecStart=/usr/local/lib/audit-run nmap-discovery /usr/local/bin/nmap-discovery
+TimeoutStartSec=3600

@@ -1,0 +1,26 @@
+# scenario.example.yaml - minimal Sift scenario.
+# Copy to /etc/sift/scenario.yaml and set base_url to an AUTHORIZED target.
+# Full format: https://github.com/asadbekabdulboqiyev/sift (examples/*.yaml)
+
+name: authorized-health-check
+base_url: http://127.0.0.1:8080
+
+load_profile:
+  type: steady
+  users: 10
+  duration: 30
+  timeout: 5
+
+steps:
+  - name: health-check
+    type: http
+    method: GET
+    url: /health
+    assertions:
+      - type: status
+        value: "200"
+
+sla:
+  max_p99_ms: 500
+  max_avg_ms: 250
+  max_error_rate_pct: 1

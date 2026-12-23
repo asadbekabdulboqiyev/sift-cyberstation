@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# audit-run <stage> <command...>
+# Runs a pipeline stage, tees its output to an encrypted-persistence log and
+# appends a structured status line with the exit code.
+set -uo pipefail
+
+stage=${1:?usage: audit-run <stage> <command...>}
+shift
+[ "$#" -gt 0 ] || { echo "usage: audit-run <stage> <command...>" >&2; exit 64; }
+
+logdir=${AUDIT_LOG_DIR:-/var/log/audit}
+mkdir -p "$logdir"
+
+ts=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+echo "=== $ts stage=$stage start: $* ===" >> "$logdir/$stage.log"
+
+"$@" >> "$logdir/$stage.log" 2>&1
+rc=$?
+
+ts_end=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+printf '%s stage=%s exit=%d cmd=%s\n' "$ts_end" "$stage" "$rc" "$*" >> "$logdir/pipeline.status"
+exit "$rc"

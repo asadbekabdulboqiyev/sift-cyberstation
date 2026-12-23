@@ -1,0 +1,10 @@
+[Unit]
+Description=Wait for network-online (no sleep hacks)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/systemd/systemd-networkd-wait-online --any --timeout=120
+TimeoutStartSec=150

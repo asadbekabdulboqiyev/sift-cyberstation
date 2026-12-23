@@ -1,0 +1,10 @@
+# Authorized scope. Services REFUSE to run unless AUTHORIZED=yes and TARGETS
+# are set. Use ONLY on networks/machines you own or have written authorization
+# to test. This file is sourced by scope-check and the stage scripts.
+# Copy to /etc/audit/scope.conf and fill in.
+AUTHORIZED=no
+AUTHORIZED_BY=""
+EXPIRES=""
+TARGETS=""
+PORTS="22,80,443"
+MAX_RATE=1000

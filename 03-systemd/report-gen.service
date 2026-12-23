@@ -1,0 +1,12 @@
+[Unit]
+Description=Generate audit report
+Requires=sift-exec.service
+After=sift-exec.service
+ConditionPathExists=/etc/audit/scope.conf
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/audit/audit-env.conf
+ExecStartPre=/bin/mountpoint -q /srv/audit-reports
+ExecStart=/usr/local/lib/audit-run report-gen /usr/local/bin/report-gen
+TimeoutStartSec=600

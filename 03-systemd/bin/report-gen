@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# report-gen - timestamped report + sha256 manifest from nmap/Sift outputs.
+set -euo pipefail
+
+# shellcheck source=/dev/null
+. /etc/audit/audit-env.conf
+
+ts=$(date -u +%Y%m%dT%H%M%SZ)
+out=$REPORT_DIR/$ts
+mkdir -p "$out/sift"
+
+nmap_xml=$AUDIT_NMAP_DIR/latest.xml
+
+{
+	echo "Sift CyberStation audit report $ts"
+	echo "host: $(hostname)"
+	echo "scope (authorization metadata only):"
+	sed -n 's/^\(AUTHORIZED_BY\|EXPIRES\)=.*/  &/p' "$AUDIT_SCOPE_FILE" 2>/dev/null || true
+	echo
+	echo "open ports:"
+	if [ -r "$nmap_xml" ]; then
+		grep -o 'port protocol="[^"]*" portid="[^"]*"' "$nmap_xml" || echo "  (none)"
+	else
+		echo "  (no nmap output)"
+	fi
+} > "$out/SUMMARY.txt"
+
+if [ -r "$nmap_xml" ]; then
+	cp "$nmap_xml" "$out/nmap.xml"
+fi
+if [ -d "${SIFT_OUTPUT_DIR:-/var/log/audit/sift}" ]; then
+	cp -a "${SIFT_OUTPUT_DIR:-/var/log/audit/sift}/." "$out/sift/"
+fi
+cp /var/log/audit/pipeline.status "$out/pipeline.status" 2>/dev/null || true
+
+(
+	cd "$out"
+	find . -type f ! -name MANIFEST.sha256 -print0 | sort -z | xargs -0 -r sha256sum > MANIFEST.sha256
+)
+
+echo "$out"

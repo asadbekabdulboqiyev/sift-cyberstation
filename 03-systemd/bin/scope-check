@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# scope-check <scope-file>
+# Fails closed (exit 78 EX_CONFIG) unless the operator supplied an explicit,
+# unexpired authorization with concrete targets.
+set -euo pipefail
+
+scope=${1:?usage: scope-check <scope-file>}
+[ -r "$scope" ] || { echo "REFUSING: scope file $scope missing" >&2; exit 78; }
+
+# shellcheck disable=SC1090
+. "$scope"
+
+[ "${AUTHORIZED:-no}" = "yes" ] || { echo "REFUSING: AUTHORIZED != yes in $scope" >&2; exit 78; }
+[ -n "${AUTHORIZED_BY:-}" ] || { echo "REFUSING: AUTHORIZED_BY is empty" >&2; exit 78; }
+[ -n "${TARGETS:-}" ] || { echo "REFUSING: TARGETS is empty" >&2; exit 78; }
+[ -n "${EXPIRES:-}" ] || { echo "REFUSING: EXPIRES is empty (YYYY-MM-DD)" >&2; exit 78; }
+
+today=$(date -u +%F)
+if [[ "$today" > "$EXPIRES" ]]; then
+	echo "REFUSING: authorization expired on $EXPIRES" >&2
+	exit 78
+fi
+
+for t in $TARGETS; do
+	case "$t" in
+	0.0.0.0/0|::/0|\*|default)
+		echo "REFUSING: target '$t' is not a scoped target" >&2
+		exit 78
+		;;
+	esac
+done

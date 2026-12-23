@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# audit-tui - operator console menu (no external deps, plain bash).
+set -uo pipefail
+
+ENV=/etc/audit/audit-env.conf
+# shellcheck source=/dev/null
+[ -r "$ENV" ] && . "$ENV"
+SCOPE=${AUDIT_SCOPE_FILE:-/etc/audit/scope.conf}
+LOG=${AUDIT_LOG_DIR:-/var/log/audit}
+
+pause() { read -r -p "Enter..." _; }
+
+show_status() {
+	systemctl --no-pager status audit.target net-wait.service \
+		nmap-discovery.service sift-exec.service report-gen.service \
+		integrity.service 2>&1 | less -R
+}
+
+edit_scope() {
+	[ -e "$SCOPE" ] || cp /etc/audit/scope.conf.example "$SCOPE"
+	"${EDITOR:-nano}" "$SCOPE"
+}
+
+start_pipeline() {
+	/usr/local/lib/scope-check "$SCOPE" || { pause; return; }
+	systemctl start audit.target
+	systemctl --no-pager status audit.target
+	pause
+}
+
+view_logs() {
+	local files=() i
+	for i in "$LOG"/*.log; do [ -e "$i" ] && files+=("$i"); done
+	[ "${#files[@]}" -gt 0 ] || { echo "no logs in $LOG"; pause; return; }
+	for i in "${!files[@]}"; do printf '%d) %s\n' $((i + 1)) "${files[$i]}"; done
+	printf 'choice: '
+	read -r n
+	case $n in ''|*[!0-9]*) return ;; esac
+	[ "$n" -ge 1 ] && [ "$n" -le "${#files[@]}" ] || return
+	tail -n 200 "${files[$((n - 1))]}" | less -R
+}
+
+show_last_report() {
+	local d
+	d=$(ls -1dt "${REPORT_DIR:-/srv/audit-reports}"/[0-9]* 2>/dev/null | head -1) || true
+	[ -n "$d" ] || { echo "no reports yet"; pause; return; }
+	less -R "$d/SUMMARY.txt" 2>/dev/null || ls -R "$d" | less
+}
+
+integrity_check() {
+	/usr/local/sbin/verify-integrity || true
+	pause
+}
+
+wipe_session() {
+	echo "This reboots and discards the RAM session (upper layer on tmpfs is lost)."
+	read -r -p "Type WIPE: " a
+	[ "$a" = "WIPE" ] && reboot
+}
+
+create_persistence() {
+	if mountpoint -q /srv/audit-reports 2>/dev/null; then
+		echo "persistence is already active"
+		pause
+		return
+	fi
+	/usr/local/share/sift-cyberstation/setup-persistence
+	echo "Reboot, then choose the 'persistent (LUKS)' entry."
+	pause
+}
+
+create_baseline() {
+	mountpoint -q /srv/audit-reports 2>/dev/null || {
+		echo "persistence not active - boot the LUKS entry first"
+		pause
+		return
+	}
+	/usr/local/sbin/boot-hash --create-baseline
+	pause
+}
+
+while true; do
+	if mountpoint -q /srv/audit-reports 2>/dev/null; then
+		pstate="persistence: ACTIVE"
+	else
+		pstate="persistence: NOT MOUNTED (RAM only)"
+	fi
+	cat <<EOF
+==== Sift CyberStation TUI ====  [$pstate]
+1) Pipeline status
+2) Edit authorized scope
+3) Start pipeline
+4) View logs
+5) Last report
+6) Integrity verify
+7) Wipe RAM session (reboot)
+8) Create encrypted persistence (reboot after)
+9) Create integrity baseline
+0) Exit
+EOF
+	printf 'choice: '
+	read -r c || exit 0
+	case $c in
+	1) show_status ;;
+	2) edit_scope ;;
+	3) start_pipeline ;;
+	4) view_logs ;;
+	5) show_last_report ;;
+	6) integrity_check ;;
+	7) wipe_session ;;
+	8) create_persistence ;;
+	9) create_baseline ;;
+	0|'') exit 0 ;;
+	*) echo "invalid" ;;
+	esac
+done

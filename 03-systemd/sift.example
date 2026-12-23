@@ -1,0 +1,12 @@
+# sift.example - interface contract for the Sift binary shipped at /opt/sift/sift
+# (built from https://github.com/asadbekabdulboqiyev/sift).
+#
+# The pipeline calls:
+#   /opt/sift/sift run --config /etc/sift/scenario.yaml
+# with these variables in the environment (from /etc/audit/audit-env.conf):
+#   SIFT_OUTPUT_DIR   write findings here (encrypted persistence)
+#   AUDIT_NMAP_DIR    nmap XML output from the discovery stage
+#
+# Scenario format: see /etc/sift/scenario.example.yaml and the Sift docs
+# (examples/*.yaml upstream). Keep /opt/sift for binaries only - it is hashed
+# by the integrity layer (05-integrity/keyfiles.conf).

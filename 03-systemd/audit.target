@@ -1,0 +1,8 @@
+[Unit]
+Description=Sift CyberStation Audit Pipeline
+Documentation=file:///etc/audit/audit-env.conf
+Wants=report-gen.service
+After=report-gen.service
+
+[Install]
+WantedBy=multi-user.target
