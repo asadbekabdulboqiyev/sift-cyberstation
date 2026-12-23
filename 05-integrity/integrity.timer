@@ -1,0 +1,11 @@
+[Unit]
+Description=Periodic integrity re-hash
+
+[Timer]
+OnBootSec=30min
+OnUnitActiveSec=1h
+AccuracySec=1min
+Persistent=false
+
+[Install]
+WantedBy=timers.target

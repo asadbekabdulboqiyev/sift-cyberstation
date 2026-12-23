@@ -1,0 +1,11 @@
+[Unit]
+Description=Boot-time integrity hashing of key system files
+After=local-fs.target
+Before=audit.target
+ConditionPathIsMountPoint=/srv/audit-reports
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/boot-hash
+# exit 8 = no baseline yet: warn, do not fail boot
+SuccessExitStatus=0 8
