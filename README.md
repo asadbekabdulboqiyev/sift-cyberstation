@@ -25,6 +25,49 @@ Use it only on networks and machines you own or are explicitly authorized to tes
 - **Operator TUI** - auto-login on the console starts a menu: pipeline status,
   scope editing, persistence creation, baseline creation, logs, reports.
 
+## Capabilities
+
+### Installed toolset (Debian bookworm, amd64)
+
+| Category | Tools |
+|----------|-------|
+| Recon / network | `nmap`, `masscan`, `netdiscover`, `arp-scan`, `hping3`, `dig`/`nslookup`, `whois`, `smbclient`, `ldap-utils`, `snmp` |
+| Web / service testing | `whatweb`, `gobuster`, `ffuf`, `sqlmap`, `dirb` (wordlists) |
+| Traffic capture / analysis | `tcpdump`, Scapy (`python3-scapy`), `nc`, `socat` |
+| Password auditing | `hashcat` (CPU OpenCL via pocl), `john`, wordlists from `dirb`/`john-data` |
+| Wireless | `aircrack-ng`, `iw`, `wireless-tools`, `macchanger`, `rfkill` (needs a compatible adapter) |
+| Forensics / IR | `yara`, `binwalk`, `sleuthkit`, `testdisk`, `foremost`, `chkrootkit`, `rkhunter`, `aide` |
+| System hardening | `lynis`, `usbguard` (installed, enabled on demand), `nftables` |
+| Persistence / crypto | `cryptsetup`, `e2fsprogs`, `dosfstools` |
+| Developer utilities | `python3`, `git`, `curl`, `jq`, `tree`, `tmux`, `htop`, `nano`, `less`, `rsync`, `openssh-client` |
+
+### Sift binaries (`/opt/sift`)
+
+`Sift` (main CLI, `sift help` / `sift run ...`), `Sift-scan`, `Sift-master`,
+`Sift-worker` (distributed load testing), `Sift-replay`, `Sift-dashboard`,
+plus lowercase symlinks. Scenario format: `/etc/sift/scenario.example.yaml`.
+
+### Operator TUI (`audit-tui`)
+
+1. Pipeline status (all units)
+2. Edit authorized scope
+3. Start the pipeline
+4. View stage logs
+5. Last report
+6. Integrity verify
+7. Wipe the RAM session (reboot)
+8. Create encrypted persistence (reboot after)
+9. Create the integrity baseline
+
+### Data locations (on encrypted persistence)
+
+| Path | Contents |
+|------|----------|
+| `/var/log/audit` | stage logs, `pipeline.status`, nmap output |
+| `/srv/audit-reports` | timestamped reports with SHA-256 manifests, integrity logs |
+| `/opt/sift` | Sift binaries and configuration |
+| `/root` | operator home |
+
 ## Hardware
 
 - x86_64 machine (Apple Silicon Macs cannot boot this image).
